@@ -2214,19 +2214,6 @@ function resetRecreatedFace() {
   recreatedState = createFaceState2(); applyFaceState2(document.querySelector("#recreate-svg-container svg"), recreatedState);
 }
 function goToStep5bFilter() {
-  try {
-const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-saved.unshift(payload);
-localStorage.setItem(STORAGE_KEY, JSON.stringify(saved.slice(0, 20)));
-
-localStorage.setItem("sotsuten_latest_incoming", JSON.stringify({
-  type: "ADD_EXPRESSION",
-  state: payload.state || payload,
-  firstAnswer: payload.firstAnswer || "そのほか",
-  y: payload.y || 50,
-  ts: Date.now()
-}));
-  } catch (e) {}
   hideAllViews();
   document.getElementById("step5b-filter-view").classList.remove("hidden");
   const textBlock = document.getElementById("filter-text-block");
@@ -2309,8 +2296,8 @@ let isSendCompleted = false;
 let sendDragInitialized = false;
 
 // 同じPC上のSidecar画面（別ウィンドウ）へ送信するためのチャンネル
-const sotsuten_expression = ("BroadcastChannel" in window) ? new BroadcastChannel("emotion_gallery_sync") : null;
-
+const sidecarChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("emotion_gallery_sync") : null;
+  
 function clearSendIdleTimer() {
   if (sendIdleTimer !== null) {
     clearTimeout(sendIdleTimer);
@@ -2357,13 +2344,21 @@ function goToStep7Send() {
   scheduleSendAutoPull();
 }
 
-function completeSendToSidecar() {
-  if (isSendCompleted) return;
-  isSendCompleted = true;
-  clearSendIdleTimer();
+// file:/// 同士でも確実に届くよう localStorage に合図を書き込む
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    saved.unshift(payload);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved.slice(0, 20)));
 
-  const card = document.getElementById("send-face-card");
-  const hand = document.getElementById("send-hand-guide");
+    localStorage.setItem("sotsuten_latest_incoming", JSON.stringify({
+      type: "ADD_EXPRESSION",
+      state: payload.state,
+      firstAnswer: payload.firstAnswer || "そのほか",
+      y: payload.y || 50,
+      ts: Date.now()
+    }));
+  } catch (e) {}
+}
 
   // 画面外へ送り出すアニメーション＆手のガイドを消す
   card.classList.remove("is-dragging", "is-auto-pulling");
