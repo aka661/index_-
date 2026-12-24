@@ -2215,8 +2215,17 @@ function resetRecreatedFace() {
 }
 function goToStep5bFilter() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    saved.unshift({ id: Date.now(), q1: userAnswers[0] || "", state: cloneFaceState(questionBasedState), recreated: cloneFaceState(recreatedState) });
+const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+saved.unshift(payload);
+localStorage.setItem(STORAGE_KEY, JSON.stringify(saved.slice(0, 20)));
+
+localStorage.setItem("sotsuten_latest_incoming", JSON.stringify({
+  type: "ADD_EXPRESSION",
+  state: payload.state || payload,
+  firstAnswer: payload.firstAnswer || "そのほか",
+  y: payload.y || 50,
+  ts: Date.now()
+}));
     localStorage.setItem(STORAGE_KEY, JSON.stringify(saved.slice(0, 20)));
   } catch (e) {}
   hideAllViews();
@@ -2392,7 +2401,6 @@ function completeSendToSidecar() {
 
   localStorage.setItem(STORAGE_KEY, JSON.stringify(saved.slice(0, 20)));
 
-// ↓ ここを追加（map.html の storage イベントを起こす）
 localStorage.setItem("sotsuten_latest_incoming", JSON.stringify({
   type: "ADD_EXPRESSION",
   state: payload.state || payload,
