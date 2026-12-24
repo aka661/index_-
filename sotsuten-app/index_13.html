@@ -2360,6 +2360,8 @@ function goToStep7Send() {
   } catch (e) {}
 }
 
+function initSendCardDragOnce() {
+
   // 画面外へ送り出すアニメーション＆手のガイドを消す
   card.classList.remove("is-dragging", "is-auto-pulling");
   card.classList.add("is-sent");
