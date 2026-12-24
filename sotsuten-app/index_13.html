@@ -2031,7 +2031,7 @@ const presetSamples = [
 // =========================================================
 // 画面遷移・タイマー・アニメーション
 // =========================================================
-const STORAGE_KEY = "memory_reconstruct_roulette_v1";
+const STORAGE_KEY = "sotsuten_expression_records_v2";
 let currentStep = 0, userAnswers = [], isOverlay = false, memorizeTimerId = null, morphAnimId = null;
 
 function hideAllViews() {
@@ -2389,6 +2389,17 @@ function completeSendToSidecar() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(saved.slice(0, 20)));
   } catch (e) {}
 }
+
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(saved.slice(0, 20)));
+
+// ↓ ここを追加（map.html の storage イベントを起こす）
+localStorage.setItem("sotsuten_latest_incoming", JSON.stringify({
+  type: "ADD_EXPRESSION",
+  state: payload.state || payload,
+  firstAnswer: payload.firstAnswer || "そのほか",
+  y: payload.y || 50,
+  ts: Date.now()
+}));
 
 function initSendCardDragOnce() {
   if (sendDragInitialized) return;
