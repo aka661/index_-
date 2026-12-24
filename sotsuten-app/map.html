@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>違って映る表情 - Map</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+Antique:wght@400;500&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #FFFFFF;
+      --ink-color: #464747;
+      --mint-main: #3CAEA7;
+      --mint-dark: #14998C;
+      --mint-guide: #5BBEB9;
+      --mint-border: #8CD0CD;
+      --mint-fill: #BFE0DF;
+      --axis-color: #B4B4B4;
+      --dot-color: #3CAEA7;
+      /* ご指定のドロップシャドウ: X 4.252px / Y 4.252px / ぼかし 1px / #5bbeb9 50% */
+      --card-shadow: 4.252px 4.252px 1px rgba(91, 190, 185, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      background-color: var(--bg-color);
+      color: var(--ink-color);
+      font-family: "Zen Kaku Gothic Antique", "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* 1. 上部：待機画面（Mac側と同一のSVGが変形） */
+    .top-showcase-section {
+      width: 100%;
+      height: 100vh;
+      min-height: 680px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background: #FFFFFF;
+    }
+
+    .showcase-face-wrap {
+      position: relative;
+      width: min(480px, 68vw);
+    }
+
+    .showcase-face-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    /* 2. 中部：十字の分布図セクション */
+    .distribution-section {
+      width: 100%;
+      min-height: 82vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 4vw;
+      position: relative;
+    }
+
+    .map-stage {
+      position: relative;
+      width: min(1000px, 90vw);
+      height: min(620px, 68vh);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 十字の軸線 */
+    .axis-horizontal {
+      position: absolute;
+      left: 9%;
+      right: 9%;
+      top: 50%;
+      height: 1px;
+      background-color: var(--axis-color);
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    .axis-vertical {
+      position: absolute;
+      top: 12%;
+      bottom: 12%;
+      left: 50%;
+      width: 1px;
+      background-color: var(--axis-color);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    /* 軸の端にある4つの小さな表情アイコン */
+    .axis-icon {
+      position: absolute;
+      width: 64px;
+      height: 52px;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+    .axis-icon.top    { left: 50%; top: 4%; }
+    .axis-icon.bottom { left: 50%; top: 96%; }
+    .axis-icon.left   { left: 3%;  top: 50%; }
+    .axis-icon.right  { left: 97%; top: 50%; }
+
+    /* 中央のガイドテキスト（初回触れるまで・選択中のみ表示） */
+    .map-guide-text {
+      position: absolute;
+      left: 50%;
+      top: 47.5%;
+      transform: translate(-50%, -50%);
+      font-family: "Zen Kaku Gothic Antique", "Zen Kaku Gothic New", sans-serif;
+      font-size: clamp(18px, 2.5vw, 32px);
+      font-weight: 400;
+      color: var(--mint-guide);
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      z-index: 5;
+      background: rgba(255, 255, 255, 0.78);
+      padding: 2px 14px;
+    }
+
+    .map-guide-text.is-visible {
+      opacity: 1;
+    }
+
+    /* 他の人の記録（点） */
+    .record-dot {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: var(--dot-color);
+      opacity: 0.75;
+      transform: translate(-50%, -50%);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      cursor: pointer;
+      z-index: 8;
+    }
+
+    .record-dot:hover {
+      transform: translate(-50%, -50%) scale(1.8);
+      opacity: 1;
+      z-index: 25;
+    }
+
+    /* ドットにホバーした時のプレビュー吹き出し */
+    .dot-tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: #FFFFFF;
+      border: 1px solid var(--mint-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      width: 140px;
+      box-shadow: 0 6px 20px rgba(70, 71, 71, 0.08);
+      z-index: 100;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      transform: translate(-50%, -115%);
+    }
+    .dot-tooltip.is-visible {
+      opacity: 1;
+    }
+    .dot-tooltip-label {
+      font-size: 11px;
+      color: var(--ink-color);
+      text-align: center;
+      margin-top: 4px;
+      line-height: 1.3;
+    }
+
+    /* 自分の表情（W:110.311px / H:106.274px / 角丸 9.21px / 指定ドロップシャドウ） */
+    .active-my-face {
+      position: absolute;
+      width: 110.311px;
+      height: 106.274px;
+      transform: translate(-50%, -50%);
+      cursor: grab;
+      z-index: 30;
+      background: #FFFFFF;
+      border: 1.5px solid var(--mint-main);
+      border-radius: 9.21px;
+      padding: 10px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, opacity 0.6s ease;
+      touch-action: none;
+    }
+    .active-my-face:active {
+      cursor: grabbing;
+      transform: translate(-50%, -50%) scale(1.04);
+    }
+    .active-my-face svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* 3. 下部：1問目の回答で分類分けされた一覧（5列×2段） */
+    .categories-section {
+      width: 100%;
+      padding: 40px 5vw 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .categories-grid {
+      width: min(1240px, 100%);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+    }
+
+    /* カテゴリ枠（白枠 と 塗りつぶし枠 が交互） */
+    .category-card {
+      border: 1px solid var(--mint-border);
+      border-radius: 8px;
+      min-height: 360px;
+      padding: 18px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #FFFFFF;
+    }
+
+    .category-card.is-filled {
+      background: var(--mint-fill);
+      border-color: var(--mint-fill);
+    }
+
+    .category-title {
+      font-family: "Zen Kaku Gothic Antique", "Zen Kaku Gothic New", sans-serif;
+      font-size: clamp(13px, 1.15vw, 18px);
+      font-weight: 400;
+      color: var(--mint-main);
+      text-align: center;
+      line-height: 1.5;
+      min-height: 52px;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      white-space: pre-line;
+    }
+
+    .category-card.is-filled .category-title {
+      color: var(--mint-dark);
+    }
+
+    .category-faces-list {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px 8px;
+      align-content: start;
+    }
+
+    /* 各表情カード（比率 110.311 / 106.274・角丸 9.21px） */
+    .mini-face-item {
+      width: 100%;
+      aspect-ratio: 110.311 / 106.274;
+      background: #FFFFFF;
+      border: 1px solid var(--mint-border);
+      border-radius: 9.21px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: box-shadow 0.35s ease, border-color 0.35s ease;
+    }
+
+    /* 選択中（自分の表情）のみ指定ドロップシャドウを付与 */
+    .mini-face-item.is-my-active {
+      border-color: var(--mint-main);
+      box-shadow: var(--card-shadow);
+    }
+
+    .category-card.is-filled .mini-face-item {
+      border-color: #FFFFFF;
+    }
+
+    .category-card.is-filled .mini-face-item.is-my-active {
+      border-color: var(--mint-dark);
+      box-shadow: var(--card-shadow);
+    }
+
+    .mini-face-item svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* 4. 一番下の TOP ボタン */
+    .top-btn-wrap {
+      margin-top: 56px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .btn-scroll-top {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: var(--mint-main);
+      font-family: "Zen Kaku Gothic New", sans-serif;
+      font-size: 28px;
+      font-weight: 300;
+      letter-spacing: 0.08em;
+      padding: 8px 20px;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn-scroll-top:hover {
+      transform: translateY(-4px);
+      opacity: 0.8;
+    }
+
+    .top-chevron {
+      width: 38px;
+      height: 15px;
+      stroke: var(--mint-main);
+      stroke-width: 1.5;
+      fill: none;
+    }
+
+    /* 動作確認用の小さなテストボタン（展示時は display: none; で隠せます） */
+    .dev-test-btn {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: rgba(60, 174, 167, 0.14);
+      color: var(--mint-main);
+      border: 1px solid var(--mint-border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      cursor: pointer;
+      z-index: 200;
+      font-family: inherit;
+    }
+    .dev-test-btn:hover {
+      background: var(--mint-main);
+      color: #FFFFFF;
+    }
+
+    @media (max-width: 900px) {
+      .categories-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .category-card {
+        min-height: 260px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. 上部：Mac側と同一のSVGが変形する待機エリア -->
+  <section id="top-section" class="top-showcase-section">
+    <div class="showcase-face-wrap" id="showcase-face"></div>
+  </section>
+
+  <!-- 2. 中部：十字の分布図 -->
+  <section id="map-section" class="distribution-section">
+    <div class="map-stage" id="map-stage">
+      <div class="axis-horizontal"></div>
+      <div class="axis-vertical"></div>
+
+      <div class="axis-icon top" id="icon-top"></div>
+      <div class="axis-icon bottom" id="icon-bottom"></div>
+      <div class="axis-icon left" id="icon-left"></div>
+      <div class="axis-icon right" id="icon-right"></div>
+
+      <div class="map-guide-text" id="map-guide-text">
+        自分の表情が当てはまるところに置いてください。
+      </div>
+
+      <div id="map-items-layer"></div>
+    </div>
+  </section>
+
+  <!-- 3. 下部：1問目の回答で分類された一覧（5列×2段） -->
+  <section id="categories-section" class="categories-section">
+    <div class="categories-grid" id="categories-grid"></div>
+
+    <div class="top-btn-wrap">
+      <button type="button" class="btn-scroll-top" id="btn-scroll-top">
+        <svg class="top-chevron" viewBox="0 0 36 14">
+          <polyline points="2,12 18,2 34,12" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>TOP</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ドットホバー時のプレビュー -->
+  <div class="dot-tooltip" id="dot-tooltip">
+    <div id="dot-tooltip-svg"></div>
+    <div class="dot-tooltip-label" id="dot-tooltip-label"></div>
+  </div>
+
+  <!-- 単体確認用テストボタン -->
+  <button type="button" class="dev-test-btn" id="dev-test-btn">テスト受信</button>
+
+  <script>
+    // =========================================================
+    // 1. 定数・カテゴリ定義
+    // =========================================================
+    const CATEGORIES = [
+      "愛想笑い",
+      "計画通り",
+      "自分を良く見せたい",
+      "楽観的",
+      "妥協したものを\n褒められた",
+      "「そんなこともある」\nと言い聞かせている",
+      "硬直している",
+      "漏れ出る喜び",
+      "漏れ出る寂しさ",
+      "そのほか"
+    ];
+
+    const FILLED_CATEGORY_INDICES = new Set([0, 2, 4, 6, 8]);
+
+    const STORAGE_KEY = "sotsuten_expression_records_v2";
+    const MY_FACE_TO_DOT_MS = 30000;   // 最初に置いてから点になるまで（30秒）
+    const IDLE_TO_TOP_MS = 15000;      // 置いてから何もなければ上部へ戻るまで（15秒）
+    const MORPH_INTERVAL_MS = 3000;    // 上部の切り替わり間隔（3秒ごと）
+    const MORPH_DURATION_MS = 2500;    // 変形アニメーション時間（2.5秒）
+
+    // =========================================================
+    // 2. Mac側（index.html）と完全一致のSVG描画コード
+    // =========================================================
+    function buildQuadPath(p0, p1, p2) {
+      return `M ${p0.x.toFixed(1)},${p0.y.toFixed(1)} Q ${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+    }
+
+    function buildEyeClipPathFromCurves(top0, top1, top2, bot0, bot1, bot2) {
+      const leftExtX = -120, rightExtX = 490;
+      const topSlopeL = Math.max(-0.25, Math.min(0.25, (top1.y - top0.y) / (Math.abs(top1.x - top0.x) || 1)));
+      const topSlopeR = Math.max(-0.25, Math.min(0.25, (top2.y - top1.y) / (Math.abs(top2.x - top1.x) || 1)));
+      const topExtLY = top0.y - topSlopeL * (top0.x - leftExtX);
+      const topExtRY = top2.y + topSlopeR * (rightExtX - top2.x);
+      const botSlopeL = Math.max(-0.2, Math.min(0.2, (bot1.y - bot0.y) / (Math.abs(bot1.x - bot0.x) || 1)));
+      const botSlopeR = Math.max(-0.2, Math.min(0.2, (bot2.y - bot1.y) / (Math.abs(bot2.x - bot1.x) || 1)));
+      const botExtLY = bot0.y - botSlopeL * (bot0.x - leftExtX);
+      const botExtRY = bot2.y + botSlopeR * (rightExtX - bot2.x);
+      return `M ${leftExtX},${topExtLY.toFixed(1)} L ${top0.x.toFixed(1)},${top0.y.toFixed(1)} Q ${top1.x.toFixed(1)},${top1.y.toFixed(1)} ${top2.x.toFixed(1)},${top2.y.toFixed(1)} L ${rightExtX},${topExtRY.toFixed(1)} L ${rightExtX},${botExtRY.toFixed(1)} L ${bot2.x.toFixed(1)},${bot2.y.toFixed(1)} Q ${bot1.x.toFixed(1)},${bot1.y.toFixed(1)} ${bot0.x.toFixed(1)},${bot0.y.toFixed(1)} L ${leftExtX},${botExtLY.toFixed(1)} Z`;
+    }
+
+    function buildEyebrowPolygonPath1(p0, p1, p2, peakPt) {
+      return `M ${p0.x.toFixed(1)},${p0.y.toFixed(1)} Q ${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} L ${peakPt.x.toFixed(1)},${peakPt.y.toFixed(1)} Z`;
+    }
+
+    function cloneFaceState(s) {
+      return JSON.parse(JSON.stringify(s));
+    }
+
+    function createFaceState1() {
+      return {
+        browL_p0: { x: 0.0, y: 10.9 }, browL_p1: { x: 69.2, y: 12.2 }, browL_p2: { x: 133.9, y: 10.9 }, browL_peak: { x: 138.6, y: 0.6 },
+        browR_p0: { x: 239.0, y: 10.9 }, browR_p1: { x: 285.4, y: 12.2 }, browR_p2: { x: 372.9, y: 10.9 }, browR_peak: { x: 228.8, y: 0.6 },
+        lidTopL_p0: { x: 11.8, y: 75.7 }, lidTopL_p1: { x: 92.2, y: 59.0 }, lidTopL_p2: { x: 153.7, y: 81.4 },
+        lidBotL_p0: { x: 61.3, y: 153.6 }, lidBotL_p1: { x: 93.3, y: 155.2 }, lidBotL_p2: { x: 125.3, y: 151.2 },
+        lidTopR_p0: { x: 223.5, y: 80.3 }, lidTopR_p1: { x: 285.0, y: 58.0 }, lidTopR_p2: { x: 365.4, y: 74.6 },
+        lidBotR_p0: { x: 257.0, y: 151.3 }, lidBotR_p1: { x: 289.0, y: 155.4 }, lidBotR_p2: { x: 321.0, y: 153.6 },
+        pupilL: { x: 0, y: 0, scale: 1 }, pupilR: { x: 0, y: 0, scale: 1 },
+        mouth_p0: { x: 153.7, y: 223.0 }, mouth_p1: { x: 193.3, y: 243.5 }, mouth_p2: { x: 232.5, y: 223.0 }
+      };
+    }
+
+    function buildFaceSvg1(uid) {
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 372.9 233.7">
+          <defs>
+            <style>.cls-1{fill:none;stroke:#231815;stroke-miterlimit:10;}.cls-2{fill:#231815;}</style>
+            <clipPath id="clip-eye-l-${uid}" clipPathUnits="userSpaceOnUse"><path class="clip-path-l" d="" /></clipPath>
+            <clipPath id="clip-eye-r-${uid}" clipPathUnits="userSpaceOnUse"><path class="clip-path-r" d="" /></clipPath>
+          </defs>
+          <g class="band-brows">
+            <g id="eyebrow-l"><path class="cls-1 brow-path-l" d="" /></g>
+            <g id="eyebrow-r"><path class="cls-1 brow-path-r" d="" /></g>
+          </g>
+          <g class="band-eyes">
+            <g id="eye-1">
+              <g clip-path="url(#clip-eye-l-${uid})"><g class="pupil-l"><path class="cls-2" d="M92.2,69.6c-54.2-2.1-61.4,84.3-2.3,83.9,56.5,4.2,59.8-82.9,2.3-83.9ZM91.1,152.5c-54.9-.6-50.1-80.1,0-81.9,53.1,1.9,52.4,82.3,0,81.9ZM48.7,113.6c0-17.4,10.5-32.8,25.2-39.5-28.5,13-33,60.3-2.8,74.4-13.5-6.2-22.3-19.2-22.3-34.8ZM111.1,148.5c29-13.9,27-59.6-1.4-74.2,30.1,13.6,32.1,61.4,1.4,74.2Z"/></g></g>
+              <path class="cls-1 lid-top-l" d="" /><path class="cls-1 lid-bot-l" d="" />
+            </g>
+            <g id="eye-2">
+              <g clip-path="url(#clip-eye-r-${uid})"><g class="pupil-r"><path class="cls-2" d="M290,69.6c-54.2-2.1-61.4,84.3-2.3,83.9,56.5,4.2,59.8-82.9,2.3-83.9ZM288.9,152.5c-54.9-.6-50.1-80.1,0-81.9,53.1,1.9,52.4,82.3,0,81.9ZM246.5,113.6c0-17.4,10.5-32.8,25.2-39.5-28.5,13-33,60.3-2.8,74.4-13.5-6.3-22.3-19.2-22.3-34.8ZM309,148.5c29-13.9,27-59.6-1.4-74.2,30.1,13.6,32.1,61.4,1.4,74.2Z"/></g></g>
+              <path class="cls-1 lid-top-r" d="" /><path class="cls-1 lid-bot-r" d="" />
+            </g>
+          </g>
+          <g class="band-mouth" id="mouth"><path class="cls-1 mouth-path" d="" /></g>
+        </svg>`;
+    }
+
+    function applyFaceState1(svgElement, s) {
+      if (!svgElement) return;
+      svgElement.querySelector(".brow-path-l")?.setAttribute("d", buildEyebrowPolygonPath1(s.browL_p0, s.browL_p1, s.browL_p2, s.browL_peak));
+      svgElement.querySelector(".brow-path-r")?.setAttribute("d", buildEyebrowPolygonPath1(s.browR_p0, s.browR_p1, s.browR_p2, s.browR_peak));
+      svgElement.querySelector(".lid-top-l")?.setAttribute("d", buildQuadPath(s.lidTopL_p0, s.lidTopL_p1, s.lidTopL_p2));
+      svgElement.querySelector(".lid-bot-l")?.setAttribute("d", buildQuadPath(s.lidBotL_p0, s.lidBotL_p1, s.lidBotL_p2));
+      svgElement.querySelector(".lid-top-r")?.setAttribute("d", buildQuadPath(s.lidTopR_p0, s.lidTopR_p1, s.lidTopR_p2));
+      svgElement.querySelector(".lid-bot-r")?.setAttribute("d", buildQuadPath(s.lidBotR_p0, s.lidBotR_p1, s.lidBotR_p2));
+      svgElement.querySelector(".clip-path-l")?.setAttribute("d", buildEyeClipPathFromCurves(s.lidTopL_p0, s.lidTopL_p1, s.lidTopL_p2, s.lidBotL_p0, s.lidBotL_p1, s.lidBotL_p2));
+      svgElement.querySelector(".clip-path-r")?.setAttribute("d", buildEyeClipPathFromCurves(s.lidTopR_p0, s.lidTopR_p1, s.lidTopR_p2, s.lidBotR_p0, s.lidBotR_p1, s.lidBotR_p2));
+      const pl = svgElement.querySelector(".pupil-l"), pr = svgElement.querySelector(".pupil-r");
+      if (pl) pl.style.transform = `translate(${s.pupilL.x}px, ${s.pupilL.y}px) scale(${s.pupilL.scale})`;
+      if (pr) pr.style.transform = `translate(${s.pupilR.x}px, ${s.pupilR.y}px) scale(${s.pupilR.scale})`;
+      svgElement.querySelector(".mouth-path")?.setAttribute("d", buildQuadPath(s.mouth_p0, s.mouth_p1, s.mouth_p2));
+    }
+
+    // Mac側のバリエーション定義
+    function moveBrowInner(s, dy) { s.browL_p2.y += dy; s.browL_peak.y += dy; s.browR_p0.y += dy; s.browR_peak.y += dy; }
+    const browVariations = [
+      () => {},
+      (s) => { moveBrowInner(s, -7); s.browL_p0.y += 5; s.browR_p2.y += 5; },
+      (s) => { moveBrowInner(s, 7); s.browL_p0.y -= 4; s.browR_p2.y -= 4; },
+      (s) => { s.browL_p0.y -= 5; s.browL_p1.y -= 9; s.browL_p2.y -= 6; s.browL_peak.y -= 6; s.browR_p0.y -= 6; s.browR_p1.y -= 9; s.browR_p2.y -= 5; s.browR_peak.y -= 6; },
+      (s) => { s.browL_p1.y -= 6; s.browL_p2.y -= 4; s.browL_peak.y -= 4; s.browR_p0.y += 5; s.browR_p1.y += 4; },
+      (s) => { s.browL_p0.y += 6; s.browL_p1.y += 3; s.browR_p2.y += 6; s.browR_p1.y += 3; }
+    ];
+    const eyeVariations = [
+      () => {},
+      (s) => { s.lidTopL_p1.y += 11; s.lidTopR_p1.y += 11; s.lidBotL_p1.y -= 5; s.lidBotR_p1.y -= 5; },
+      (s) => { s.lidTopL_p1.y -= 9; s.lidTopR_p1.y -= 9; s.lidBotL_p1.y += 4; s.lidBotR_p1.y += 4; s.pupilL.scale = 0.92; s.pupilR.scale = 0.92; },
+      (s) => { s.pupilL.x = 12; s.pupilR.x = 12; s.lidTopL_p1.y += 4; s.lidTopR_p1.y += 4; },
+      (s) => { s.pupilL.x = -12; s.pupilR.x = -12; s.lidBotL_p1.y -= 4; s.lidBotR_p1.y -= 4; },
+      (s) => { s.lidTopL_p1.y += 14; s.lidTopR_p1.y += 14; s.pupilL.y = 4; s.pupilR.y = 4; },
+      (s) => { s.lidBotL_p1.y -= 9; s.lidBotR_p1.y -= 9; s.pupilL.scale = 1.06; s.pupilR.scale = 1.06; }
+    ];
+    const mouthVariations = [
+      () => {},
+      (s) => { s.mouth_p0.x -= 10; s.mouth_p2.x += 10; s.mouth_p0.y -= 15; s.mouth_p2.y -= 15; s.mouth_p1.y += 8; },
+      (s) => { s.mouth_p0.y += 12; s.mouth_p2.y += 12; s.mouth_p1.y -= 16; },
+      (s) => { s.mouth_p0.y += 8; s.mouth_p2.y -= 18; s.mouth_p2.x += 7; s.mouth_p1.y -= 4; },
+      (s) => { s.mouth_p0.x -= 8; s.mouth_p2.x += 8; s.mouth_p0.y += 2; s.mouth_p2.y += 2; s.mouth_p1.y -= 17; },
+      (s) => { s.mouth_p0.x += 12; s.mouth_p2.x -= 12; s.mouth_p0.y += 6; s.mouth_p2.y += 6; s.mouth_p1.y -= 12; }
+    ];
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+    function lerpPt(a, b, t) { return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) }; }
+
+    function interpolateFaceState1(from, to, t) {
+      return {
+        browL_p0: lerpPt(from.browL_p0, to.browL_p0, t),
+        browL_p1: lerpPt(from.browL_p1, to.browL_p1, t),
+        browL_p2: lerpPt(from.browL_p2, to.browL_p2, t),
+        browL_peak: lerpPt(from.browL_peak, to.browL_peak, t),
+        browR_p0: lerpPt(from.browR_p0, to.browR_p0, t),
+        browR_p1: lerpPt(from.browR_p1, to.browR_p1, t),
+        browR_p2: lerpPt(from.browR_p2, to.browR_p2, t),
+        browR_peak: lerpPt(from.browR_peak, to.browR_peak, t),
+        lidTopL_p0: lerpPt(from.lidTopL_p0, to.lidTopL_p0, t),
+        lidTopL_p1: lerpPt(from.lidTopL_p1, to.lidTopL_p1, t),
+        lidTopL_p2: lerpPt(from.lidTopL_p2, to.lidTopL_p2, t),
+        lidBotL_p0: lerpPt(from.lidBotL_p0, to.lidBotL_p0, t),
+        lidBotL_p1: lerpPt(from.lidBotL_p1, to.lidBotL_p1, t),
+        lidBotL_p2: lerpPt(from.lidBotL_p2, to.lidBotL_p2, t),
+        lidTopR_p0: lerpPt(from.lidTopR_p0, to.lidTopR_p0, t),
+        lidTopR_p1: lerpPt(from.lidTopR_p1, to.lidTopR_p1, t),
+        lidTopR_p2: lerpPt(from.lidTopR_p2, to.lidTopR_p2, t),
+        lidBotR_p0: lerpPt(from.lidBotR_p0, to.lidBotR_p0, t),
+        lidBotR_p1: lerpPt(from.lidBotR_p1, to.lidBotR_p1, t),
+        lidBotR_p2: lerpPt(from.lidBotR_p2, to.lidBotR_p2, t),
+        pupilL: { x: lerp(from.pupilL.x, to.pupilL.x, t), y: lerp(from.pupilL.y, to.pupilL.y, t), scale: lerp(from.pupilL.scale, to.pupilL.scale, t) },
+        pupilR: { x: lerp(from.pupilR.x, to.pupilR.x, t), y: lerp(from.pupilR.y, to.pupilR.y, t), scale: lerp(from.pupilR.scale, to.pupilR.scale, t) },
+        mouth_p0: lerpPt(from.mouth_p0, to.mouth_p0, t),
+        mouth_p1: lerpPt(from.mouth_p1, to.mouth_p1, t),
+        mouth_p2: lerpPt(from.mouth_p2, to.mouth_p2, t)
+      };
+    }
+
+    function renderMiniAxisIcon(browType, mouthType) {
+      const browL = browType === "sad" ? "M 10 22 L 26 14" : "M 10 14 L 26 22";
+      const browR = browType === "sad" ? "M 54 22 L 38 14" : "M 54 14 L 38 22";
+      const mouth = mouthType === "smile" ? "M 22 36 Q 32 45 42 36" : "M 22 42 Q 32 33 42 42";
+      return `
+        <svg viewBox="0 0 64 52" xmlns="http://www.w3.org/2000/svg" fill="none">
+          <g stroke="#5A5B5B" stroke-width="1.2" stroke-linecap="round">
+            <path d="${browL}"/><path d="${browR}"/><path d="${mouth}"/>
+          </g>
+        </svg>
+      `;
+    }
+
+    // =========================================================
+    // 3. データ保存・読み込み（localStorage）
+    // =========================================================
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return [];
+    }
+
+    function saveRecords(records) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (e) {}
+    }
+
+    function normalizeCategory(firstAnswerText) {
+      if (!firstAnswerText) return "そのほか";
+      const clean = firstAnswerText.replace(/\n/g, "");
+      if (clean.includes("愛想笑い")) return "愛想笑い";
+      if (clean.includes("計画通り")) return "計画通り";
+      if (clean.includes("良く見せたい")) return "自分を良く見せたい";
+      if (clean.includes("楽観的")) return "楽観的";
+      if (clean.includes("妥協")) return "妥協したものを\n褒められた";
+      if (clean.includes("そんなことも")) return "「そんなこともある」\nと言い聞かせている";
+      if (clean.includes("硬直")) return "硬直している";
+      if (clean.includes("漏れ出る喜び")) return "漏れ出る喜び";
+      if (clean.includes("漏れ出る寂し") || clean.includes("漏れ出る悲し")) return "漏れ出る寂しさ";
+      return "そのほか";
+    }
+
+    let records = loadRecords();
+    let activeFaceTimer = null;
+    let idleTimer = null;
+    let uidCounter = 1;
+
+    // =========================================================
+    // 4. 画面描画
+    // =========================================================
+    function initStaticIcons() {
+      document.getElementById("icon-top").innerHTML    = renderMiniAxisIcon("sad",   "smile");
+      document.getElementById("icon-bottom").innerHTML = renderMiniAxisIcon("sad",   "frown");
+      document.getElementById("icon-left").innerHTML   = renderMiniAxisIcon("angry", "smile");
+      document.getElementById("icon-right").innerHTML  = renderMiniAxisIcon("angry", "frown");
+    }
+
+    function mountFace1(container, state) {
+      const uid = `f-${uidCounter++}`;
+      container.innerHTML = buildFaceSvg1(uid);
+      applyFaceState1(container.querySelector("svg"), state);
+    }
+
+    function renderCategories() {
+      const grid = document.getElementById("categories-grid");
+      grid.innerHTML = "";
+
+      CATEGORIES.forEach((cat, idx) => {
+        const card = document.createElement("div");
+        card.className = FILLED_CATEGORY_INDICES.has(idx)
+          ? "category-card is-filled"
+          : "category-card";
+
+        const title = document.createElement("h3");
+        title.className = "category-title";
+        title.innerText = cat;
+
+        const list = document.createElement("div");
+        list.className = "category-faces-list";
+
+        const matched = records.filter(r => r.category === cat);
+        matched.forEach(rec => {
+          const item = document.createElement("div");
+          item.className = rec.isCurrentActive
+            ? "mini-face-item is-my-active"
+            : "mini-face-item";
+          mountFace1(item, rec.state);
+          list.appendChild(item);
+        });
+
+        card.appendChild(title);
+        card.appendChild(list);
+        grid.appendChild(card);
+      });
+    }
+
+    function renderMapDots() {
+      const layer = document.getElementById("map-items-layer");
+      layer.querySelectorAll(".record-dot").forEach(el => el.remove());
+
+      const tooltip = document.getElementById("dot-tooltip");
+      const tooltipSvg = document.getElementById("dot-tooltip-svg");
+      const tooltipLabel = document.getElementById("dot-tooltip-label");
+
+      records.forEach(rec => {
+        if (rec.isCurrentActive) return;
+        const dot = document.createElement("div");
+        dot.className = "record-dot";
+        dot.style.left = `${rec.x}%`;
+        dot.style.top = `${rec.y}%`;
+
+        dot.addEventListener("mouseenter", (e) => {
+          mountFace1(tooltipSvg, rec.state);
+          tooltipLabel.innerText = rec.category.replace(/\n/g, "");
+          tooltip.style.left = `${e.clientX}px`;
+          tooltip.style.top = `${e.clientY}px`;
+          tooltip.classList.add("is-visible");
+        });
+        dot.addEventListener("mousemove", (e) => {
+          tooltip.style.left = `${e.clientX}px`;
+          tooltip.style.top = `${e.clientY}px`;
+        });
+        dot.addEventListener("mouseleave", () => {
+          tooltip.classList.remove("is-visible");
+        });
+
+        layer.appendChild(dot);
+      });
+    }
+
+    // 上部待機画面：Mac側と同一のSVGが3秒ごとに2.5秒かけて変形
+    function startShowcaseLoop() {
+      const wrap = document.getElementById("showcase-face");
+      wrap.innerHTML = buildFaceSvg1("showcase");
+      const svgEl = wrap.querySelector("svg");
+
+      let currentState = createFaceState1();
+      let fromState = cloneFaceState(currentState);
+      let targetState = cloneFaceState(currentState);
+      let animStart = null;
+
+      applyFaceState1(svgEl, currentState);
+
+      function getNextTargetState() {
+        const s = createFaceState1();
+        browVariations[Math.floor(Math.random() * browVariations.length)](s);
+        eyeVariations[Math.floor(Math.random() * eyeVariations.length)](s);
+        mouthVariations[Math.floor(Math.random() * mouthVariations.length)](s);
+        return s;
+      }
+
+      function animateMorph(timestamp) {
+        if (animStart === null) animStart = timestamp;
+        const elapsed = timestamp - animStart;
+        const rawT = Math.min(1, elapsed / MORPH_DURATION_MS);
+        const easedT = easeInOutCubic(rawT);
+
+        currentState = interpolateFaceState1(fromState, targetState, easedT);
+        applyFaceState1(svgEl, currentState);
+
+        if (rawT < 1) {
+          requestAnimationFrame(animateMorph);
+        }
+      }
+
+      setInterval(() => {
+        fromState = cloneFaceState(currentState);
+        targetState = getNextTargetState();
+        animStart = null;
+        requestAnimationFrame(animateMorph);
+      }, MORPH_INTERVAL_MS);
+    }
+
+    // =========================================================
+    // 5. 放置タイマー・スクロール制御
+    // =========================================================
+    function resetIdleTimer() {
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        scrollToTop();
+      }, IDLE_TO_TOP_MS);
+    }
+
+    function scrollToTop() {
+      document.getElementById("top-section").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function scrollToMap() {
+      document.getElementById("map-section").scrollIntoView({ behavior: "smooth" });
+      resetIdleTimer();
+    }
+
+    document.getElementById("btn-scroll-top").addEventListener("click", scrollToTop);
+    ["pointerdown", "pointermove", "wheel", "touchstart"].forEach(evt => {
+      window.addEventListener(evt, resetIdleTimer, { passive: true });
+    });
+
+    // =========================================================
+    // 6. PCから表情を受け取って分布図に置く処理
+    // =========================================================
+    function addIncomingExpression(state, firstAnswerText, startYPercent = 50) {
+      records.forEach(r => r.isCurrentActive = false);
+      const layer = document.getElementById("map-items-layer");
+      layer.querySelectorAll(".active-my-face").forEach(el => el.remove());
+      if (activeFaceTimer) clearTimeout(activeFaceTimer);
+
+      const category = normalizeCategory(firstAnswerText);
+      const newRecord = {
+        id: Date.now(),
+        state: state,
+        category: category,
+        x: 18,
+        y: Math.max(15, Math.min(85, startYPercent)),
+        isCurrentActive: true
+      };
+
+      records.push(newRecord);
+      renderMapDots();
+      renderCategories();
+
+      scrollToMap();
+      const guideText = document.getElementById("map-guide-text");
+      guideText.classList.add("is-visible");
+
+      const faceEl = document.createElement("div");
+      faceEl.className = "active-my-face";
+      faceEl.style.left = `${newRecord.x}%`;
+      faceEl.style.top = `${newRecord.y}%`;
+      mountFace1(faceEl, newRecord.state);
+      layer.appendChild(faceEl);
+
+      const stage = document.getElementById("map-stage");
+      let isDragging = false;
+
+      faceEl.addEventListener("pointerdown", (e) => {
+        isDragging = true;
+        faceEl.setPointerCapture(e.pointerId);
+        guideText.classList.add("is-visible");
+        resetIdleTimer();
+      });
+
+      faceEl.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        const rect = stage.getBoundingClientRect();
+        const xPct = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
+        const yPct = Math.max(8, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
+        newRecord.x = xPct;
+        newRecord.y = yPct;
+        faceEl.style.left = `${xPct}%`;
+        faceEl.style.top = `${yPct}%`;
+        resetIdleTimer();
+      });
+
+      faceEl.addEventListener("pointerup", (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        faceEl.releasePointerCapture(e.pointerId);
+        guideText.classList.remove("is-visible");
+        saveRecords(records);
+        resetIdleTimer();
+      });
+
+      // 最初に置いてから30秒で点へ変化させ、一覧の印（ドロップシャドウ）も消す
+      activeFaceTimer = setTimeout(() => {
+        newRecord.isCurrentActive = false;
+        saveRecords(records);
+        guideText.classList.remove("is-visible");
+        faceEl.style.opacity = "0";
+        setTimeout(() => {
+          faceEl.remove();
+          renderMapDots();
+          renderCategories();
+        }, 600);
+      }, MY_FACE_TO_DOT_MS);
+    }
+
+    // =========================================================
+    // 7. BroadcastChannel 受信（Macの index.html から連携）
+    // =========================================================
+    const channel = new BroadcastChannel("sotsuten_expression");
+    channel.onmessage = (event) => {
+      if (event.data && event.data.type === "ADD_EXPRESSION") {
+        addIncomingExpression(
+          event.data.state || createFaceState1(),
+          event.data.firstAnswer || "そのほか",
+          event.data.y || 50
+        );
+      }
+    };
+
+    // ★追加：file:/// 同士でも確実に受信する仕組み
+    window.addEventListener("storage", (event) => {
+      if (event.key === "sotsuten_latest_incoming" && event.newValue) {
+        try {
+          const data = JSON.parse(event.newValue);
+          if (data && data.type === "ADD_EXPRESSION") {
+            addIncomingExpression(
+              data.state || createFaceState1(),
+              data.firstAnswer || "そのほか",
+              data.y || 50
+            );
+          }
+        } catch (e) {}
+      }
+    });
+
+    // 単体テスト用ボタン（Mac側と同じバリエーションを使用）
+    document.getElementById("dev-test-btn").addEventListener("click", () => {
+      const s = createFaceState1();
+      browVariations[Math.floor(Math.random() * browVariations.length)](s);
+      eyeVariations[Math.floor(Math.random() * eyeVariations.length)](s);
+      mouthVariations[Math.floor(Math.random() * mouthVariations.length)](s);
+      const randomCat = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
+      addIncomingExpression(s, randomCat, 30 + Math.random() * 40);
+    });
+
+    // 初期化
+    initStaticIcons();
+    renderMapDots();
+    renderCategories();
+    startShowcaseLoop();
+  </script>
+</body>
+</html>
