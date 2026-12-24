@@ -2226,7 +2226,6 @@ localStorage.setItem("sotsuten_latest_incoming", JSON.stringify({
   y: payload.y || 50,
   ts: Date.now()
 }));
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved.slice(0, 20)));
   } catch (e) {}
   hideAllViews();
   document.getElementById("step5b-filter-view").classList.remove("hidden");
