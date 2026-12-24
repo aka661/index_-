@@ -2335,7 +2335,7 @@ function goToStep7Send() {
   // 手のガイドを表示状態に戻す
   document.getElementById("send-hand-guide").classList.remove("is-hidden");
 
-  // 表情比較画面の中央「あなたの解釈を反映した表情」を描画
+// 表情比較画面の中央「あなたの解釈を反映した表情」を描画
   const slot = document.getElementById("send-face-svg-slot");
   slot.innerHTML = buildFaceSvg1("send-card-svg");
   applyFaceState1(slot.querySelector("svg"), questionBasedState);
@@ -2344,18 +2344,117 @@ function goToStep7Send() {
   scheduleSendAutoPull();
 }
 
-function goToStep7Send() {
-  scheduleSendAutoPull();
-}
-
 function completeSendToSidecar() {
+  if (isSendCompleted) return;
+  isSendCompleted = true;
+  clearSendIdleTimer();
+
+  const card = document.getElementById("send-face-card");
+  const hand = document.getElementById("send-hand-guide");
+
+  // 画面外へ送り出すアニメーション＆手のガイドを消す
+  card.classList.remove("is-dragging", "is-auto-pulling");
+  card.classList.add("is-sent");
+  card.style.transform = `translate(${window.innerWidth * 0.8}px, ${sendCardPos.y}px)`;
+  hand.classList.add("is-hidden");
+
+  // 画面上での縦位置を 0〜100% に変換して map.html へ渡す
+  const rect = card.getBoundingClientRect();
+  const yPercent = Math.max(15, Math.min(85, ((rect.top + rect.height / 2) / window.innerHeight) * 100));
+
+  const payload = {
+    type: "ADD_EXPRESSION",
+    id: Date.now(),
+    firstAnswer: userAnswers[0] || "そのほか",
+    y: yPercent,
+    state: cloneFaceState(questionBasedState)
+  };
+
+  // BroadcastChannel 送信
+  if (sidecarChannel) sidecarChannel.postMessage(payload);
+
+  // localStorage に保存＆リアルタイム通知を書き込む
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    saved.unshift(payload);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved.slice(0, 20)));
+
+    localStorage.setItem("sotsuten_latest_incoming", JSON.stringify({
+      type: "ADD_EXPRESSION",
+      state: payload.state,
+      firstAnswer: payload.firstAnswer || "そのほか",
+      y: payload.y || 50,
+      ts: Date.now()
+    }));
+  } catch (e) {}
 }
 
 function initSendCardDragOnce() {
-}
+  if (sendDragInitialized) return;
+  sendDragInitialized = true;
 
-window.addEventListener("DOMContentLoaded", initApp);
-</script>
+  const card = document.getElementById("send-face-card");
+  const getPoint = (e) => ({
+    x: e.touches ? e.touches[0].clientX : e.clientX,
+    y: e.touches ? e.touches[0].clientY : e.clientY
+  });
+
+  const onDown = (e) => {
+    if (isSendCompleted) return;
+    if (e.cancelable) e.preventDefault();
+    clearSendIdleTimer();
+    card.classList.remove("is-auto-pulling");
+    card.classList.add("is-dragging");
+    const pt = getPoint(e);
+    sendDragState = {
+      startX: pt.x,
+      startY: pt.y,
+      initX: sendCardPos.x,
+      initY: sendCardPos.y,
+      lastX: pt.x
+    };
+  };
+
+  const onMove = (e) => {
+    if (!sendDragState || isSendCompleted) return;
+    if (e.cancelable) e.preventDefault();
+    const pt = getPoint(e);
+    const dx = pt.x - sendDragState.startX;
+    const dy = pt.y - sendDragState.startY;
+    sendCardPos.x = sendDragState.initX + dx;
+    sendCardPos.y = sendDragState.initY + dy;
+    card.style.transform = `translate(${sendCardPos.x}px, ${sendCardPos.y}px)`;
+
+    // 右方向へ動かしていたら15秒タイマーをリセット
+    if (pt.x > sendDragState.lastX + 2) {
+      clearSendIdleTimer();
+    }
+    sendDragState.lastX = pt.x;
+  };
+
+  const onUp = () => {
+    if (!sendDragState) return;
+    card.classList.remove("is-dragging");
+    sendDragState = null;
+
+    // カードの中心が右端（画面幅の85%付近）を越えたら送り出し完了とみなす
+    const rect = card.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    if (centerX >= window.innerWidth * 0.85) {
+      completeSendToSidecar();
+    } else {
+      // まだ画面内にある場合は15秒タイマーを再開
+      scheduleSendAutoPull();
+    }
+  };
+
+  card.addEventListener("mousedown", onDown);
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+  card.addEventListener("touchstart", onDown, { passive: false });
+  window.addEventListener("touchmove", onMove, { passive: false });
+  window.addEventListener("touchend", onUp);
+}
 
 window.addEventListener("DOMContentLoaded", initApp);
 </script>
