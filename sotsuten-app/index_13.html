@@ -1331,8 +1331,59 @@
   .history-item:last-child { border-bottom: none; }
   .history-q { font-size: 14px; color: var(--gray-muted); margin: 0 0 6px 0; }
   .history-a { font-size: 18px; font-weight: 400; margin: 0; color: var(--ink-color); }
-/* ===== 大きいモニター向けの調整（座標ズレしない版） ===== */
+/* ===== 大きいモニター向けの調整（座標ズレしない版・全画面対応） ===== */
 @media (min-width: 1440px) {
+  /* 01. タイトル画面 */
+  .hero-split-layout {
+    max-width: 1480px;
+    gap: 48px 80px;
+  }
+  .hero-title-group {
+    width: min(560px, 82vw);
+    margin-bottom: 56px;
+  }
+  .hero-title-sub {
+    font-size: 52px;
+  }
+  .hero-cta-btn {
+    font-size: 26px;
+    padding: 18px 56px;
+  }
+  .floating-face-stage {
+    width: min(680px, 100%);
+    height: 440px;
+  }
+
+  /* 02. 事前説明画面 */
+  .explain-stage {
+    width: min(980px, 90vw);
+  }
+  .explain-solo-item,
+  .explain-list li {
+    font-size: 28px;
+    line-height: 1.7;
+  }
+  .explain-list {
+    gap: 42px;
+  }
+  .btn-plain-link {
+    font-size: 26px;
+  }
+
+  /* 05〜09. 質問画面 */
+  .quiz-header-plain,
+  .choices-grid {
+    max-width: 1480px;
+  }
+  .quiz-question {
+    font-size: 32px;
+  }
+  button.choice-btn {
+    font-size: 22px;
+    height: 72px;
+  }
+
+  /* 10. 表情再現画面（座標ズレなし） */
   .recreate-workspace {
     grid-template-columns: 64px min(680px, 76vw) 64px;
     gap: 52px 56px;
@@ -1340,21 +1391,15 @@
   .recreate-face-stage {
     height: 440px;
   }
-  .hero-split-layout,
-  .quiz-header-plain,
-  .choices-grid,
+  .recreate-header-plain p {
+    font-size: 32px;
+  }
+
+  /* 12. 結果画面 */
   .comparison-grid,
   .result-intro-grid,
   .result-footer-bar {
     max-width: 1480px;
-  }
-  .recreate-header-plain p,
-  .quiz-question {
-    font-size: 32px;
-  }
-  button.choice-btn {
-    font-size: 22px;
-    height: 72px;
   }
 }
 </style>
