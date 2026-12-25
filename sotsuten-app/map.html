@@ -373,6 +373,7 @@
     }
 
     @media (max-width: 900px) {
+      @media (max-width: 900px) {
       .categories-grid {
         grid-template-columns: repeat(2, 1fr);
       }
@@ -380,6 +381,20 @@
         min-height: 260px;
       }
     }
+
+    /* 下部一覧の枠をすべて白に強制統一 */
+    .category-card.is-filled {
+      background: #FFFFFF;
+      border-color: var(--mint-border);
+    }
+    .category-card.is-filled .category-title {
+      color: var(--mint-main);
+    }
+    .category-card.is-filled .mini-face-item {
+      border-color: var(--mint-border);
+    }
+  </style>
+</head>
   </style>
 </head>
 <body>
