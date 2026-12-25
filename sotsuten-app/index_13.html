@@ -454,7 +454,7 @@
     color: var(--mint-accent);
   }
 
-  .quiz-body {
+  .quiz- {
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -1326,7 +1326,7 @@
   }
   .modal-header h3 { margin: 0; font-size: 19px; font-weight: 400; color: var(--ink-color); }
   .modal-close { background: none; border: none; font-size: 26px; color: var(--ink-color); cursor: pointer; line-height: 1; }
-  .modal-body { padding: 18px 24px; overflow-y: auto; }
+  .modal- { padding: 18px 24px; overflow-y: auto; }
   .history-item { padding: 14px 0; border-bottom: 1px solid #d2f4ee; }
   .history-item:last-child { border-bottom: none; }
   .history-q { font-size: 14px; color: var(--gray-muted); margin: 0 0 6px 0; }
@@ -1402,8 +1402,72 @@
     max-width: 1480px;
   }
 }
+/* ===== 送信後「初めにもどる」ボタン ===== */
+#auto-return-btn {
+  position: fixed;
+  left: 50%;
+  bottom: 48px;
+  transform: translateX(-50%);
+  padding: 16px 44px;
+  font-size: 20px;
+  font-family: "Zen Kaku Gothic Antique", "Zen Kaku Gothic New", sans-serif;
+  color: #3CAEA7;
+  background: #FFFFFF;
+  border: 1.5px solid #8CD0CD;
+  border-radius: 999px;
+  cursor: pointer;
+  z-index: 9999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.2s ease;
+  box-shadow: 4px 4px 1px rgba(91, 190, 185, 0.35);
+}
+
+#auto-return-btn.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#auto-return-btn:hover {
+  transform: translateX(-50%) translateY(-2px);
+}
 </style>
 </head>
+  <script>
+  let showReturnBtnTimer = null;
+  let autoResetTimer = null;
+
+  function startReturnTimers() {
+    clearReturnTimers();
+    const btn = document.getElementById("auto-return-btn");
+    if (!btn) return;
+
+    // 10秒後に「初めにもどる」ボタンを表示
+    showReturnBtnTimer = setTimeout(() => {
+      btn.classList.add("is-visible");
+
+      // ボタン表示からさらに10秒経つと自動で開始画面に戻る
+      autoResetTimer = setTimeout(() => {
+        location.reload();
+      }, 10000);
+    }, 10000);
+  }
+
+  function clearReturnTimers() {
+    if (showReturnBtnTimer) clearTimeout(showReturnBtnTimer);
+    if (autoResetTimer) clearTimeout(autoResetTimer);
+    showReturnBtnTimer = null;
+    autoResetTimer = null;
+    const btn = document.getElementById("auto-return-btn");
+    if (btn) btn.classList.remove("is-visible");
+  }
+
+  // ボタンをクリックしたら即座に開始画面へ戻る
+  document.getElementById("auto-return-btn")?.addEventListener("click", () => {
+    clearReturnTimers();
+    location.reload();
+  });
+</script>
 <body>
 
   <!-- 01. タイトル画面：違って映る表情 -->
@@ -2529,5 +2593,6 @@ function initSendCardDragOnce() {
 
 window.addEventListener("DOMContentLoaded", initApp);
 </script>
+<button type="button" id="auto-return-btn">初めにもどる</button>
 </body>
 </html>
