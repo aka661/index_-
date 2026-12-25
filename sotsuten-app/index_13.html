@@ -7,7 +7,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+Antique:wght@300;400;500&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap" rel="stylesheet">
-<style>
+
+/* ===== 大きいモニター向けの自動スケール調整 ===== */
+@media (min-width: 1440px) {
+  /* 全体の基準を拡大（数値を 1.15〜1.35 の間で調整できます） */
+  html {
+    zoom: 1.25;
+  }
+}
+
+@media (min-width: 1920px) {
+  /* フルHD〜大型モニター向け */
+  html {
+    zoom: 1.35;
+  }
+}
+  
+  <style>
   :root {
     --bg-color: #ffffff;
     --mint-band: #CCF3EE;        /* 質問・再現画面の上部帯、結果背景 */
