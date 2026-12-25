@@ -1402,6 +1402,7 @@
     max-width: 1480px;
   }
 }
+/* ===== 送信後「初めにもどる ＞」ボタン（枠なし＋下線アニメーション） ===== */
 #auto-return-btn {
   position: fixed;
   left: 50%;
@@ -1421,6 +1422,33 @@
   pointer-events: none;
   white-space: nowrap;
   transition: opacity 0.4s ease, color 0.25s ease;
+}
+
+#auto-return-btn.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#auto-return-btn::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 4px;
+  height: 1.5px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.25s ease;
+}
+
+#auto-return-btn:hover {
+  background: none;
+  color: var(--mint-accent);
+}
+
+#auto-return-btn:hover::after {
+  transform: scaleX(1);
 }
 #auto-return-btn.is-visible {
   opacity: 1;
