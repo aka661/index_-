@@ -1402,25 +1402,40 @@
     max-width: 1480px;
   }
 }
-/* ===== 送信後「初めにもどる」ボタン ===== */
 #auto-return-btn {
   position: fixed;
   left: 50%;
   bottom: 48px;
   transform: translateX(-50%);
-  padding: 16px 44px;
-  font-size: 20px;
-  font-family: "Zen Kaku Gothic Antique", "Zen Kaku Gothic New", sans-serif;
-  color: #3CAEA7;
-  background: #FFFFFF;
-  border: 1.5px solid #8CD0CD;
-  border-radius: 999px;
+  background: none;
+  border: none;
+  color: var(--mint-accent);
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
   cursor: pointer;
+  padding: 8px 6px;
   z-index: 9999;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.4s ease, transform 0.2s ease;
-  box-shadow: 4px 4px 1px rgba(91, 190, 185, 0.35);
+  white-space: nowrap;
+  transition: opacity 0.4s ease, color 0.25s ease;
+}
+#auto-return-btn.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#auto-return-btn.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#auto-return-btn:hover {
+  background-color: var(--mint-accent);
+  border-color: var(--mint-accent);
+  color: #FFFFFF;
 }
 
 #auto-return-btn.is-visible {
@@ -2563,8 +2578,8 @@ function initSendCardDragOnce() {
 window.addEventListener("DOMContentLoaded", initApp);
 </script>
 
-<button type="button" id="auto-return-btn">初めにもどる</button>
-
+<button type="button" id="auto-return-btn">初めにもどる ＞</button>
+  
 <script>
   let showReturnBtnTimer = null;
   let autoResetTimer = null;
