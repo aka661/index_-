@@ -804,19 +804,20 @@
       document.getElementById("top-section").scrollIntoView({ behavior: "smooth" });
     }
 
-    function scrollToMap() {
-      document.getElementById("map-section").scrollIntoView({ behavior: "smooth" });
-      resetIdleTimer();
-    }
-
+   function scrollToMap(instant = false) {
+  document.getElementById("map-section").scrollIntoView({
+    behavior: instant ? "instant" : "smooth"
+  });
+  resetIdleTimer();
+}
+    
     document.getElementById("btn-scroll-top").addEventListener("click", scrollToTop);
     ["pointerdown", "pointermove", "wheel", "touchstart"].forEach(evt => {
       window.addEventListener(evt, resetIdleTimer, { passive: true });
     });
-
 // =========================================================
 // 6. PCから表情を受け取って分布図に置く処理
-//    （カーソルが画面に入ったら分布図へ移動＆そのまま追従して配置）
+//    （カーソルが画面に入った瞬間に分布図へ切り替えて追従）
 // =========================================================
 function addIncomingExpression(state, firstAnswerText, startYPercent = 50) {
   records.forEach(r => r.isCurrentActive = false);
@@ -838,7 +839,9 @@ function addIncomingExpression(state, firstAnswerText, startYPercent = 50) {
   renderMapDots();
   renderCategories();
 
-  scrollToMap();
+  // ★ 受け取った直後に、待ち時間ゼロで分布図を表示
+  scrollToMap(true);
+
   const guideText = document.getElementById("map-guide-text");
   guideText.classList.add("is-visible");
 
@@ -850,11 +853,9 @@ function addIncomingExpression(state, firstAnswerText, startYPercent = 50) {
   layer.appendChild(faceEl);
 
   const stage = document.getElementById("map-stage");
-  // ★ 受け取った直後から「追従モード（クリック前でもカーソルについてくる）」をONにする
   let isFollowing = true;
   let isDragging = false;
 
-  // カーソル座標を分布図の%座標に反映する共通処理
   function moveFaceToPointer(e) {
     const rect = stage.getBoundingClientRect();
     const xPct = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
@@ -865,23 +866,27 @@ function addIncomingExpression(state, firstAnswerText, startYPercent = 50) {
     faceEl.style.top = `${yPct}%`;
   }
 
-  // ★ 画面内をカーソルが動いた時（離さずにそのまま追従）
-  const onWindowPointerMove = (e) => {
-    if (!isFollowing && !isDragging) return;
-    moveFaceToPointer(e);
-    resetIdleTimer();
-  };
-
-  // ★ 画面にカーソルが入った瞬間に分布図へ移動＆追従開始
+  // ★ カーソルがモニターに入った瞬間に分布図と表情をパッと表示
   const onWindowPointerEnter = (e) => {
     if (!isFollowing) return;
-    scrollToMap();
+    scrollToMap(true);
     guideText.classList.add("is-visible");
     moveFaceToPointer(e);
     resetIdleTimer();
   };
 
-  // ★ 好きな位置でクリック（または指を離す）したらその場に確定配置
+  // ★ 画面内をカーソルが動いた時（クリックなしでそのまま追従）
+  const onWindowPointerMove = (e) => {
+    if (!isFollowing && !isDragging) return;
+    if (isFollowing) {
+      scrollToMap(true);
+      guideText.classList.add("is-visible");
+    }
+    moveFaceToPointer(e);
+    resetIdleTimer();
+  };
+
+  // ★ 好きな位置でクリック（または指を離す）したら確定配置
   const onWindowPointerUp = () => {
     if (isFollowing) {
       isFollowing = false;
@@ -901,9 +906,8 @@ function addIncomingExpression(state, firstAnswerText, startYPercent = 50) {
   document.addEventListener("pointerenter", onWindowPointerEnter);
   window.addEventListener("pointerup", onWindowPointerUp);
 
-  // 置いた後に「やっぱり場所を直したい」時用（再ドラッグも可能）
   faceEl.addEventListener("pointerdown", (e) => {
-    if (isFollowing) return; // 初回追従中はpointerupで配置確定させる
+    if (isFollowing) return;
     isDragging = true;
     faceEl.setPointerCapture(e.pointerId);
     guideText.classList.add("is-visible");
