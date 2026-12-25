@@ -7,23 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+Antique:wght@300;400;500&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap" rel="stylesheet">
-
-/* ===== 大きいモニター向けの自動スケール調整 ===== */
-@media (min-width: 1440px) {
-  /* 全体の基準を拡大（数値を 1.15〜1.35 の間で調整できます） */
-  html {
-    zoom: 1.25;
-  }
-}
-
-@media (min-width: 1920px) {
-  /* フルHD〜大型モニター向け */
-  html {
-    zoom: 1.35;
-  }
-}
-  
-  <style>
+<style>
   :root {
     --bg-color: #ffffff;
     --mint-band: #CCF3EE;        /* 質問・再現画面の上部帯、結果背景 */
@@ -1347,6 +1331,18 @@
   .history-item:last-child { border-bottom: none; }
   .history-q { font-size: 14px; color: var(--gray-muted); margin: 0 0 6px 0; }
   .history-a { font-size: 18px; font-weight: 400; margin: 0; color: var(--ink-color); }
+/* ===== 大きいモニター向けの自動スケール調整 ===== */
+@media (min-width: 1440px) {
+  html {
+    zoom: 1.25;
+  }
+}
+
+@media (min-width: 1920px) {
+  html {
+    zoom: 1.35;
+  }
+}
 </style>
 </head>
 <body>
