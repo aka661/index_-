@@ -2422,6 +2422,7 @@ function scheduleSendAutoPull() {
 function goToStep7Send() {
   hideAllViews();
   clearSendIdleTimer();
+  clearReturnTimers(); // ← 画面表示時に前のタイマーやボタンをリセット
   isSendCompleted = false;
   sendCardPos = { x: 0, y: 0 };
 
@@ -2435,7 +2436,7 @@ function goToStep7Send() {
   // 手のガイドを表示状態に戻す
   document.getElementById("send-hand-guide").classList.remove("is-hidden");
 
-// 表情比較画面の中央「あなたの解釈を反映した表情」を描画
+  // 表情比較画面の中央「あなたの解釈を反映した表情」を描画
   const slot = document.getElementById("send-face-svg-slot");
   slot.innerHTML = buildFaceSvg1("send-card-svg");
   applyFaceState1(slot.querySelector("svg"), questionBasedState);
@@ -2487,6 +2488,9 @@ function completeSendToSidecar() {
       ts: Date.now()
     }));
   } catch (e) {}
+
+  // ★ 表情が移動したら10秒後に「初めにもどる」を表示し、さらに10秒で開始画面へ戻る
+  startReturnTimers();
 }
 
 function initSendCardDragOnce() {
@@ -2558,43 +2562,42 @@ function initSendCardDragOnce() {
 
 window.addEventListener("DOMContentLoaded", initApp);
 </script>
+
 <button type="button" id="auto-return-btn">初めにもどる</button>
-<button type="button" id="auto-return-btn">初めにもどる</button>
 
-  <script>
-    let showReturnBtnTimer = null;
-    let autoResetTimer = null;
+<script>
+  let showReturnBtnTimer = null;
+  let autoResetTimer = null;
 
-    function clearReturnTimers() {
-      if (showReturnBtnTimer) clearTimeout(showReturnBtnTimer);
-      if (autoResetTimer) clearTimeout(autoResetTimer);
-      showReturnBtnTimer = null;
-      autoResetTimer = null;
-      const btn = document.getElementById("auto-return-btn");
-      if (btn) btn.classList.remove("is-visible");
-    }
+  function clearReturnTimers() {
+    if (showReturnBtnTimer) clearTimeout(showReturnBtnTimer);
+    if (autoResetTimer) clearTimeout(autoResetTimer);
+    showReturnBtnTimer = null;
+    autoResetTimer = null;
+    const btn = document.getElementById("auto-return-btn");
+    if (btn) btn.classList.remove("is-visible");
+  }
 
-    function startReturnTimers() {
-      clearReturnTimers();
-      const btn = document.getElementById("auto-return-btn");
-      if (!btn) return;
+  function startReturnTimers() {
+    clearReturnTimers();
+    const btn = document.getElementById("auto-return-btn");
+    if (!btn) return;
 
-      // 表情が移動したら10秒後に「初めにもどる」ボタンを表示
-      showReturnBtnTimer = setTimeout(() => {
-        btn.classList.add("is-visible");
+    // 表情が移動したら10秒後に「初めにもどる」ボタンを表示
+    showReturnBtnTimer = setTimeout(() => {
+      btn.classList.add("is-visible");
 
-        // ボタン表示からさらに10秒経つと自動で開始画面に戻る
-        autoResetTimer = setTimeout(() => {
-          location.reload();
-        }, 10000);
+      // ボタン表示からさらに10秒経つと自動で開始画面に戻る
+      autoResetTimer = setTimeout(() => {
+        location.reload();
       }, 10000);
-    }
+    }, 10000);
+  }
 
-    document.getElementById("auto-return-btn")?.addEventListener("click", () => {
-      clearReturnTimers();
-      location.reload();
-    });
-  </script>
-</body>
+  document.getElementById("auto-return-btn")?.addEventListener("click", () => {
+    clearReturnTimers();
+    location.reload();
+  });
+</script>
 </body>
 </html>
