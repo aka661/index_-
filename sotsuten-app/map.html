@@ -372,8 +372,7 @@
       color: #FFFFFF;
     }
 
-    @media (max-width: 900px) {
-      @media (max-width: 900px) {
+@media (max-width: 900px) {
       .categories-grid {
         grid-template-columns: repeat(2, 1fr);
       }
@@ -383,18 +382,17 @@
     }
 
     /* 下部一覧の枠をすべて白に強制統一 */
+    .category-card,
     .category-card.is-filled {
-      background: #FFFFFF;
-      border-color: var(--mint-border);
+      background: #FFFFFF !important;
+      border-color: var(--mint-border) !important;
     }
     .category-card.is-filled .category-title {
-      color: var(--mint-main);
+      color: var(--mint-main) !important;
     }
     .category-card.is-filled .mini-face-item {
-      border-color: var(--mint-border);
+      border-color: var(--mint-border) !important;
     }
-  </style>
-</head>
   </style>
 </head>
 <body>
