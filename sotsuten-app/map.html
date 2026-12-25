@@ -814,84 +814,121 @@
       window.addEventListener(evt, resetIdleTimer, { passive: true });
     });
 
-    // =========================================================
-    // 6. PCから表情を受け取って分布図に置く処理
-    // =========================================================
-    function addIncomingExpression(state, firstAnswerText, startYPercent = 50) {
-      records.forEach(r => r.isCurrentActive = false);
-      const layer = document.getElementById("map-items-layer");
-      layer.querySelectorAll(".active-my-face").forEach(el => el.remove());
-      if (activeFaceTimer) clearTimeout(activeFaceTimer);
+  　// =========================================================
+// 6. PCから表情を受け取って分布図に置く処理
+//    （カーソルが画面に入ったら分布図へ移動＆そのまま追従して配置）
+// =========================================================
+function addIncomingExpression(state, firstAnswerText, startYPercent = 50) {
+  records.forEach(r => r.isCurrentActive = false);
+  const layer = document.getElementById("map-items-layer");
+  layer.querySelectorAll(".active-my-face").forEach(el => el.remove());
+  if (activeFaceTimer) clearTimeout(activeFaceTimer);
 
-      const category = normalizeCategory(firstAnswerText);
-      const newRecord = {
-        id: Date.now(),
-        state: state,
-        category: category,
-        x: 18,
-        y: Math.max(15, Math.min(85, startYPercent)),
-        isCurrentActive: true
-      };
+  const category = normalizeCategory(firstAnswerText);
+  const newRecord = {
+    id: Date.now(),
+    state: state,
+    category: category,
+    x: 18,
+    y: Math.max(15, Math.min(85, startYPercent)),
+    isCurrentActive: true
+  };
 
-      records.push(newRecord);
+  records.push(newRecord);
+  renderMapDots();
+  renderCategories();
+
+  scrollToMap();
+  const guideText = document.getElementById("map-guide-text");
+  guideText.classList.add("is-visible");
+
+  const faceEl = document.createElement("div");
+  faceEl.className = "active-my-face";
+  faceEl.style.left = `${newRecord.x}%`;
+  faceEl.style.top = `${newRecord.y}%`;
+  mountFace1(faceEl, newRecord.state);
+  layer.appendChild(faceEl);
+
+  const stage = document.getElementById("map-stage");
+  // ★ 受け取った直後から「追従モード（クリック前でもカーソルについてくる）」をONにする
+  let isFollowing = true;
+  let isDragging = false;
+
+  // カーソル座標を分布図の%座標に反映する共通処理
+  function moveFaceToPointer(e) {
+    const rect = stage.getBoundingClientRect();
+    const xPct = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
+    const yPct = Math.max(8, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
+    newRecord.x = xPct;
+    newRecord.y = yPct;
+    faceEl.style.left = `${xPct}%`;
+    faceEl.style.top = `${yPct}%`;
+  }
+
+  // ★ 画面内をカーソルが動いた時（離さずにそのまま追従）
+  const onWindowPointerMove = (e) => {
+    if (!isFollowing && !isDragging) return;
+    moveFaceToPointer(e);
+    resetIdleTimer();
+  };
+
+  // ★ 画面にカーソルが入った瞬間に分布図へ移動＆追従開始
+  const onWindowPointerEnter = (e) => {
+    if (!isFollowing) return;
+    scrollToMap();
+    guideText.classList.add("is-visible");
+    moveFaceToPointer(e);
+    resetIdleTimer();
+  };
+
+  // ★ 好きな位置でクリック（または指を離す）したらその場に確定配置
+  const onWindowPointerUp = () => {
+    if (isFollowing) {
+      isFollowing = false;
+      guideText.classList.remove("is-visible");
+      saveRecords(records);
+      resetIdleTimer();
+    }
+    if (isDragging) {
+      isDragging = false;
+      guideText.classList.remove("is-visible");
+      saveRecords(records);
+      resetIdleTimer();
+    }
+  };
+
+  window.addEventListener("pointermove", onWindowPointerMove);
+  document.addEventListener("pointerenter", onWindowPointerEnter);
+  window.addEventListener("pointerup", onWindowPointerUp);
+
+  // 置いた後に「やっぱり場所を直したい」時用（再ドラッグも可能）
+  faceEl.addEventListener("pointerdown", (e) => {
+    if (isFollowing) return; // 初回追従中はpointerupで配置確定させる
+    isDragging = true;
+    faceEl.setPointerCapture(e.pointerId);
+    guideText.classList.add("is-visible");
+    resetIdleTimer();
+  });
+
+  // 最初に置いてから30秒で点へ変化させ、一覧の印（ドロップシャドウ）も消す
+  activeFaceTimer = setTimeout(() => {
+    isFollowing = false;
+    isDragging = false;
+    window.removeEventListener("pointermove", onWindowPointerMove);
+    document.removeEventListener("pointerenter", onWindowPointerEnter);
+    window.removeEventListener("pointerup", onWindowPointerUp);
+
+    newRecord.isCurrentActive = false;
+    saveRecords(records);
+    guideText.classList.remove("is-visible");
+    faceEl.style.opacity = "0";
+    setTimeout(() => {
+      faceEl.remove();
       renderMapDots();
       renderCategories();
-
-      scrollToMap();
-      const guideText = document.getElementById("map-guide-text");
-      guideText.classList.add("is-visible");
-
-      const faceEl = document.createElement("div");
-      faceEl.className = "active-my-face";
-      faceEl.style.left = `${newRecord.x}%`;
-      faceEl.style.top = `${newRecord.y}%`;
-      mountFace1(faceEl, newRecord.state);
-      layer.appendChild(faceEl);
-
-      const stage = document.getElementById("map-stage");
-      let isDragging = false;
-
-      faceEl.addEventListener("pointerdown", (e) => {
-        isDragging = true;
-        faceEl.setPointerCapture(e.pointerId);
-        guideText.classList.add("is-visible");
-        resetIdleTimer();
-      });
-
-      faceEl.addEventListener("pointermove", (e) => {
-        if (!isDragging) return;
-        const rect = stage.getBoundingClientRect();
-        const xPct = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
-        const yPct = Math.max(8, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
-        newRecord.x = xPct;
-        newRecord.y = yPct;
-        faceEl.style.left = `${xPct}%`;
-        faceEl.style.top = `${yPct}%`;
-        resetIdleTimer();
-      });
-
-      faceEl.addEventListener("pointerup", (e) => {
-        if (!isDragging) return;
-        isDragging = false;
-        faceEl.releasePointerCapture(e.pointerId);
-        guideText.classList.remove("is-visible");
-        saveRecords(records);
-        resetIdleTimer();
-      });
-
-      // 最初に置いてから30秒で点へ変化させ、一覧の印（ドロップシャドウ）も消す
-      activeFaceTimer = setTimeout(() => {
-        newRecord.isCurrentActive = false;
-        saveRecords(records);
-        guideText.classList.remove("is-visible");
-        faceEl.style.opacity = "0";
-        setTimeout(() => {
-          faceEl.remove();
-          renderMapDots();
-          renderCategories();
-        }, 600);
-      }, MY_FACE_TO_DOT_MS);
-    }
+    }, 600);
+  }, MY_FACE_TO_DOT_MS);
+}
 
     // =========================================================
     // 7. BroadcastChannel 受信（Macの index.html から連携）
