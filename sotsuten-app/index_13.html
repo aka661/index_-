@@ -1331,16 +1331,30 @@
   .history-item:last-child { border-bottom: none; }
   .history-q { font-size: 14px; color: var(--gray-muted); margin: 0 0 6px 0; }
   .history-a { font-size: 18px; font-weight: 400; margin: 0; color: var(--ink-color); }
-/* ===== 大きいモニター向けの自動スケール調整 ===== */
+/* ===== 大きいモニター向けの調整（座標ズレしない版） ===== */
 @media (min-width: 1440px) {
-  html {
-    zoom: 1.25;
+  .recreate-workspace {
+    grid-template-columns: 64px min(680px, 76vw) 64px;
+    gap: 52px 56px;
   }
-}
-
-@media (min-width: 1920px) {
-  html {
-    zoom: 1.35;
+  .recreate-face-stage {
+    height: 440px;
+  }
+  .hero-split-layout,
+  .quiz-header-plain,
+  .choices-grid,
+  .comparison-grid,
+  .result-intro-grid,
+  .result-footer-bar {
+    max-width: 1480px;
+  }
+  .recreate-header-plain p,
+  .quiz-question {
+    font-size: 32px;
+  }
+  button.choice-btn {
+    font-size: 22px;
+    height: 72px;
   }
 }
 </style>
