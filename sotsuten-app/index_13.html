@@ -1370,18 +1370,23 @@
     font-size: 26px;
   }
 
-  /* 05〜09. 質問画面 */
-  .quiz-header-plain,
-  .choices-grid {
-    max-width: 1480px;
-  }
-  .quiz-question {
-    font-size: 30px;
-  }
-  button.choice-btn {
-    font-size: 22px;
-    height: 68px;
-  }
+/* ===== 質問画面：親要素に依存せず強制的に横長にする ===== */
+#step4-quiz-view .choices-grid {
+  width: min(1120px, 82vw) !important;
+  max-width: min(1120px, 82vw) !important;
+  margin: 0 auto !important;
+}
+
+#step4-quiz-view .choices-grid.cols-1 {
+  width: min(960px, 68vw) !important;
+  max-width: min(960px, 68vw) !important;
+}
+
+#step4-quiz-view button.choice-btn {
+  width: 100% !important;
+  height: clamp(54px, 7.2vh, 66px) !important;
+  font-size: clamp(16px, 1.4vw, 20px) !important;
+}
 
   /* 10. 表情再現画面 */
   .recreate-workspace {
