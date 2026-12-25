@@ -1433,41 +1433,6 @@
 }
 </style>
 </head>
-  <script>
-  let showReturnBtnTimer = null;
-  let autoResetTimer = null;
-
-  function startReturnTimers() {
-    clearReturnTimers();
-    const btn = document.getElementById("auto-return-btn");
-    if (!btn) return;
-
-    // 10秒後に「初めにもどる」ボタンを表示
-    showReturnBtnTimer = setTimeout(() => {
-      btn.classList.add("is-visible");
-
-      // ボタン表示からさらに10秒経つと自動で開始画面に戻る
-      autoResetTimer = setTimeout(() => {
-        location.reload();
-      }, 10000);
-    }, 10000);
-  }
-
-  function clearReturnTimers() {
-    if (showReturnBtnTimer) clearTimeout(showReturnBtnTimer);
-    if (autoResetTimer) clearTimeout(autoResetTimer);
-    showReturnBtnTimer = null;
-    autoResetTimer = null;
-    const btn = document.getElementById("auto-return-btn");
-    if (btn) btn.classList.remove("is-visible");
-  }
-
-  // ボタンをクリックしたら即座に開始画面へ戻る
-  document.getElementById("auto-return-btn")?.addEventListener("click", () => {
-    clearReturnTimers();
-    location.reload();
-  });
-</script>
 <body>
 
   <!-- 01. タイトル画面：違って映る表情 -->
@@ -2594,5 +2559,42 @@ function initSendCardDragOnce() {
 window.addEventListener("DOMContentLoaded", initApp);
 </script>
 <button type="button" id="auto-return-btn">初めにもどる</button>
+<button type="button" id="auto-return-btn">初めにもどる</button>
+
+  <script>
+    let showReturnBtnTimer = null;
+    let autoResetTimer = null;
+
+    function clearReturnTimers() {
+      if (showReturnBtnTimer) clearTimeout(showReturnBtnTimer);
+      if (autoResetTimer) clearTimeout(autoResetTimer);
+      showReturnBtnTimer = null;
+      autoResetTimer = null;
+      const btn = document.getElementById("auto-return-btn");
+      if (btn) btn.classList.remove("is-visible");
+    }
+
+    function startReturnTimers() {
+      clearReturnTimers();
+      const btn = document.getElementById("auto-return-btn");
+      if (!btn) return;
+
+      // 表情が移動したら10秒後に「初めにもどる」ボタンを表示
+      showReturnBtnTimer = setTimeout(() => {
+        btn.classList.add("is-visible");
+
+        // ボタン表示からさらに10秒経つと自動で開始画面に戻る
+        autoResetTimer = setTimeout(() => {
+          location.reload();
+        }, 10000);
+      }, 10000);
+    }
+
+    document.getElementById("auto-return-btn")?.addEventListener("click", () => {
+      clearReturnTimers();
+      location.reload();
+    });
+  </script>
+</body>
 </body>
 </html>
