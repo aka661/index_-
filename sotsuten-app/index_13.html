@@ -2769,6 +2769,14 @@ function initSendCardDragOnce() {
       clearSendIdleTimer();
     }
     sendDragState.lastX = pt.x;
+
+    // ★ 追加：クリックを離さなくても、右端（画面幅の85%付近）を越えた瞬間に map.html へ送信
+    const rect = card.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    if (centerX >= window.innerWidth * 0.85) {
+      sendDragState = null;
+      completeSendToSidecar();
+    }
   };
 
   const onUp = () => {
